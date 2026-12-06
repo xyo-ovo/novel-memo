@@ -372,28 +372,56 @@ export function flashScrollIndicator() {
   }, 1200);
 }
 
-// ---------- 迷你悬浮胶囊（跟随当前滚动位置动态显示：年份 / 时长 / 字数 / 首字，点击回顶） ----------
+// ---------- 排序分组章节头 & 悬浮胶囊 ----------
 
-function getRowPillText(r) {
+const PINYIN_LETTERS = 'ABCDEFGHJKLMNOPQRSTWXYZ';
+const PINYIN_BOUNDS = '阿芭擦搭蛾发噶哈击喀垃妈拿哦啪期然撒塌挖昔压匝';
+const zhCollator = (typeof Intl !== 'undefined' && Intl.Collator)
+  ? new Intl.Collator('zh-Hans-CN')
+  : null;
+
+function getTitleInitial(title) {
+  const ch = String(title || '').trim().charAt(0);
+  if (!ch) return '#';
+  if (/[a-zA-Z]/.test(ch)) return ch.toUpperCase();
+  if (/[0-9]/.test(ch)) return '#';
+  if (!zhCollator) return ch;
+  if (zhCollator.compare(ch, PINYIN_BOUNDS[0]) < 0) return '#';
+  for (let i = PINYIN_BOUNDS.length - 1; i >= 0; i--) {
+    if (zhCollator.compare(ch, PINYIN_BOUNDS[i]) >= 0) {
+      return PINYIN_LETTERS[i];
+    }
+  }
+  return '#';
+}
+
+function getGroupInfo(r) {
   const m = state.sortMode;
   if (m === 'hours' || m === 'hours_asc') {
-    if (r.readingHours == null || isNaN(r.readingHours) || r.readingHours <= 0) return '未记时长';
-    const totalMin = Math.round(r.readingHours * 60);
-    const H = Math.floor(totalMin / 60);
-    const M = totalMin % 60;
-    return H > 0 ? `${H}h` : `${M}m`;
+    const h = r.readingHours;
+    if (h == null || isNaN(h) || h <= 0) return { key: 'h0', label: '未记时长', pill: '未记时长' };
+    if (h >= 20) return { key: 'h20', label: '20 小时以上', pill: '20h+' };
+    if (h >= 10) return { key: 'h10', label: '10 – 20 小时', pill: '10-20h' };
+    if (h >= 5) return { key: 'h5', label: '5 – 10 小时', pill: '5-10h' };
+    if (h >= 1) return { key: 'h1', label: '1 – 5 小时', pill: '1-5h' };
+    return { key: 'h_lt1', label: '1 小时以内', pill: '<1h' };
   }
   if (m === 'words' || m === 'words_asc') {
-    if (r.wordCount == null || isNaN(r.wordCount) || r.wordCount <= 0) return '未记字数';
-    return `${Math.round(r.wordCount)}w字`;
+    const w = r.wordCount;
+    if (w == null || isNaN(w) || w <= 0) return { key: 'w0', label: '未记字数', pill: '未记字数' };
+    if (w >= 100) return { key: 'w100', label: '100w 字以上', pill: '100w+' };
+    if (w >= 50) return { key: 'w50', label: '50 – 100w 字', pill: '50-100w' };
+    if (w >= 20) return { key: 'w20', label: '20 – 50w 字', pill: '20-50w' };
+    return { key: 'w_lt20', label: '20w 字以内', pill: '<20w' };
   }
   if (m === 'title' || m === 'title_desc') {
-    const t = (r.title || '').trim();
-    return t ? t.slice(0, 1) : '#';
+    const init = getTitleInitial(r.title);
+    return { key: 't_' + init, label: init, pill: init };
   }
-  const refDate = r.endDate || r.startDate || r.wishDate || '';
+  const refDate = r.startDate || r.endDate || r.wishDate || '';
   const ym = refDate.match(/^(\d{4})/);
-  return ym ? ym[1] : '';
+  if (ym) return { key: 'y_' + ym[1], label: `${ym[1]} 年`, pill: ym[1] };
+  return { key: 'y_none', label: '未记日期', pill: '未记日期' };
 }
 
 export function updateYearPill() {
@@ -402,27 +430,36 @@ export function updateYearPill() {
   if (!$pill || !$list) return;
 
   const scrollTop = $list.scrollTop;
-  if (scrollTop < 36) {
+  if (scrollTop < 30) {
     $pill.classList.remove('show');
     return;
   }
 
-  const rows = $list.querySelectorAll('.tl-row[data-pill]');
-  if (rows.length === 0) {
-    $pill.classList.remove('show');
-    return;
-  }
-
+  // 优先对齐章节分隔头（.tl-year），没有章节头时再回退到行锚点
+  const heads = $list.querySelectorAll('.tl-year[data-pill]');
   let activeLabel = '';
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].offsetTop <= scrollTop + 40) {
-      const val = rows[i].dataset.pill;
-      if (val) activeLabel = val;
-    } else {
-      break;
+  if (heads.length > 0) {
+    activeLabel = heads[0].dataset.pill || '';
+    for (let i = 0; i < heads.length; i++) {
+      if (heads[i].offsetTop <= scrollTop + 26) {
+        if (heads[i].dataset.pill) activeLabel = heads[i].dataset.pill;
+      } else {
+        break;
+      }
+    }
+  } else {
+    const rows = $list.querySelectorAll('.tl-row[data-pill]');
+    if (rows.length > 0) {
+      activeLabel = rows[0].dataset.pill || '';
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].offsetTop <= scrollTop + 36) {
+          if (rows[i].dataset.pill) activeLabel = rows[i].dataset.pill;
+        } else {
+          break;
+        }
+      }
     }
   }
-  if (!activeLabel) activeLabel = rows[0].dataset.pill || '';
 
   if (activeLabel) {
     if ($pill.textContent !== activeLabel) $pill.textContent = activeLabel;
@@ -515,7 +552,7 @@ export function render() {
 
   const isJournal = state.settings.timeStyle === 'journal';
   const isTimeSort = (state.sortMode === 'recent' || state.sortMode === 'recent_asc');
-  let journalLastYear = '';
+  let journalLastGroupKey = '';
   let journalLastDayKey = '';
 
   $list.innerHTML = shown.map((r, rowIndex) => {
@@ -564,11 +601,23 @@ export function render() {
     const authorLine = r.author ? `<div class="card-author">${esc(r.author)}</div>` : '';
     const startDisplay = formatStartTime(r);
 
+    const groupInfo = getGroupInfo(r);
     let journalHead = '';
     let sideHtml = '';
     let rowExtraCls = '';
 
     if (isJournal) {
+      let newGroupStarted = false;
+      if (groupInfo.key !== journalLastGroupKey) {
+        journalLastGroupKey = groupInfo.key;
+        journalLastDayKey = '';
+        newGroupStarted = true;
+        journalHead = `<div class="tl-year" data-pill="${esc(groupInfo.pill)}">${esc(groupInfo.label)}</div>`;
+      }
+      if (newGroupStarted || rowIndex === 0) {
+        rowExtraCls += ' first-in-group';
+      }
+
       const refDate = r.startDate || r.endDate || r.wishDate || '';
       const dateMatch = refDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (dateMatch) {
@@ -576,18 +625,7 @@ export function render() {
         const jm = parseInt(dateMatch[2], 10);
         const jd = parseInt(dateMatch[3], 10);
         const dayKey = `${jy}-${dateMatch[2]}-${dateMatch[3]}`;
-        let newYearStarted = false;
-        if (isTimeSort && jy !== journalLastYear) {
-          journalLastYear = jy;
-          journalLastDayKey = '';
-          newYearStarted = true;
-          journalHead = `<div class="tl-year" data-year="${jy}">${jy} 年</div>`;
-        }
-        if (newYearStarted || rowIndex === 0) {
-          rowExtraCls += ' first-in-group';
-        }
         if (isTimeSort && dayKey === journalLastDayKey) {
-          // 同一天的后续书籍合并在同一日期节点下，仅用小圆点连接
           rowExtraCls += ' same-day';
           if (state.settings.showTime !== '0' && r.startDate && r.startTime) {
             sideHtml = `<div class="tl-side"><span class="tl-time-mini">${esc(r.startTime)}</span></div>`;
@@ -600,7 +638,6 @@ export function render() {
           sideHtml = `<div class="tl-side">${yearMini}<span class="tl-month">${jm}月</span><span class="tl-day">${jd}</span>${timeMini}</div>`;
         }
       } else {
-        if (rowIndex === 0) rowExtraCls += ' first-in-group';
         rowExtraCls += ' no-date';
         if (journalLastDayKey !== '__nodate__') {
           journalLastDayKey = '__nodate__';
@@ -611,7 +648,7 @@ export function render() {
       }
     }
 
-    const pillText = getRowPillText(r);
+    const pillText = groupInfo.pill;
 
     return `
       ${journalHead}
