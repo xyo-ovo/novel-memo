@@ -372,6 +372,50 @@ export function flashScrollIndicator() {
   }, 1200);
 }
 
+// ---------- 迷你悬浮年份胶囊（手账 + 时间排序） ----------
+
+export function updateYearPill() {
+  const $pill = document.getElementById('year-pill');
+  const $list = document.getElementById('list');
+  if (!$pill || !$list) return;
+
+  const isJournal = state.settings.timeStyle === 'journal';
+  const isTimeSort = (state.sortMode === 'recent' || state.sortMode === 'recent_asc');
+  if (!isJournal || !isTimeSort) {
+    $pill.classList.remove('show');
+    return;
+  }
+
+  const years = $list.querySelectorAll('.tl-year');
+  if (years.length === 0) {
+    $pill.classList.remove('show');
+    return;
+  }
+
+  // 滚过第一个年份头后才亮出悬浮胶囊，避免和列表顶部的年份头重复出现
+  const scrollTop = $list.scrollTop;
+  if (scrollTop < 26) {
+    $pill.classList.remove('show');
+    return;
+  }
+
+  let activeYear = years[0].dataset.year || years[0].textContent.replace(/[^\d]/g, '');
+  for (let i = 0; i < years.length; i++) {
+    if (years[i].offsetTop <= scrollTop + 24) {
+      activeYear = years[i].dataset.year || years[i].textContent.replace(/[^\d]/g, '');
+    } else {
+      break;
+    }
+  }
+
+  if (activeYear) {
+    if ($pill.textContent !== activeYear) $pill.textContent = activeYear;
+    $pill.classList.add('show');
+  } else {
+    $pill.classList.remove('show');
+  }
+}
+
 // ---------- 封面分配与主列表渲染 ----------
 
 function assignCovers(shownRecords) {
@@ -521,7 +565,7 @@ export function render() {
           journalLastYear = jy;
           journalLastDayKey = '';
           newYearStarted = true;
-          journalHead = `<div class="tl-year">${jy} 年</div>`;
+          journalHead = `<div class="tl-year" data-year="${jy}">${jy} 年</div>`;
         }
         if (newYearStarted || rowIndex === 0) {
           rowExtraCls += ' first-in-group';
@@ -575,7 +619,13 @@ export function render() {
         </div>
       </div>
       </div>`;
-  }).join('');
+  }).join('') + `<div class="list-end">— 共 ${shown.length} 本，已经到底啦 —</div>`;
+
+  // 同步顶部统计项高亮状态
+  document.querySelectorAll('#header-stats .stat[data-stat-filter]').forEach(el => {
+    const active = !state.currentCategory && state.currentFilter === el.dataset.statFilter;
+    el.classList.toggle('active-stat', active);
+  });
 
   // 修复交错浮现动画：遍历 .tl-row，同步给行内的卡片、时间标签、手账日期设延迟
   if (anim) {
@@ -593,5 +643,8 @@ export function render() {
   }
 
   if (state.multiSelectMode) updateMultiSelectUI();
-  requestAnimationFrame(() => updateScrollIndicator(false));
+  requestAnimationFrame(() => {
+    updateScrollIndicator(false);
+    updateYearPill();
+  });
 }

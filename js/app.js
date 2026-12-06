@@ -69,6 +69,7 @@ import {
   applyQuickStatus,
   updateScrollIndicator,
   flashScrollIndicator,
+  updateYearPill,
   render,
 } from './render.js';
 import { showToast, showConfirm, initConfirmDialog } from './ui.js';
@@ -301,8 +302,46 @@ $list.addEventListener('scroll', () => {
   requestAnimationFrame(() => {
     scrollIndRaf = false;
     flashScrollIndicator();
+    updateYearPill();
   });
 }, { passive: true });
+
+// 点击悬浮年份胶囊平滑回到列表顶部
+const $yearPill = document.getElementById('year-pill');
+if ($yearPill) {
+  $yearPill.addEventListener('click', () => {
+    try { $list.scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch (e) { $list.scrollTop = 0; }
+  });
+}
+
+// 点击顶部统计数字快捷切换状态筛选
+const $headerStats = document.getElementById('header-stats');
+if ($headerStats) {
+  $headerStats.addEventListener('click', (e) => {
+    const stat = e.target.closest('.stat[data-stat-filter]');
+    if (!stat) return;
+    const val = stat.dataset.statFilter;
+    const prevKey = currentScrollKey();
+    state.scrollMemory[prevKey] = $list.scrollTop;
+
+    if (state.currentFilter === val && !state.currentCategory) {
+      state.currentFilter = 'all';
+    } else {
+      state.currentFilter = val;
+      state.currentCategory = '';
+    }
+    renderFilterRow();
+    render();
+    const nextKey = currentScrollKey();
+    const top = state.scrollMemory[nextKey] || 0;
+    requestAnimationFrame(() => {
+      try { $list.scrollTop = top; } catch (err) {}
+      updateScrollIndicator(false);
+      updateYearPill();
+    });
+  });
+}
 
 window.addEventListener('resize', () => {
   closeQuickStatusPop();

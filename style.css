@@ -1274,3 +1274,106 @@ header {
   background: var(--red);
   color: #fff;
 }
+
+/* ========== 轻量高质感 UI 升级（零重模糊，60fps 丝滑） ========== */
+
+/* 1. 列表容器、顶部边缘渐隐遮罩 & 迷你悬浮年份胶囊 */
+.list-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.list-fade-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+  z-index: 8;
+  background: linear-gradient(to bottom, var(--bg) 12%, transparent 100%);
+}
+.year-pill {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: 12;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: calc(11.5px * var(--fs));
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  box-shadow: 0 4px 14px rgba(25, 35, 45, .09);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-6px) scale(.94);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.year-pill.show {
+  opacity: .95;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+.year-pill:active {
+  transform: scale(.93);
+}
+
+/* 2. 顶部统计数字可点击卡片感 + 筛选胶囊柔和微光 */
+.stats .stat {
+  cursor: pointer;
+  padding: 4px 7px;
+  border-radius: 10px;
+  transition: transform .12s ease, background .15s ease;
+}
+.stats .stat:active {
+  transform: scale(.93);
+  background: var(--card-glass);
+}
+.stats .stat.active-stat {
+  background: var(--accent-glass);
+}
+.filter-row button {
+  transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease, box-shadow .18s ease;
+}
+.filter-row button:active {
+  transform: scale(.95);
+}
+.filter-row button.active {
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* 3. 书摘 / 手账卡片质感：封面轻立体阴影、引用块书评、舒展元信息 */
+.card-cover {
+  box-shadow: 0 3px 10px rgba(25, 35, 45, .08), 0 1px 2px rgba(25, 35, 45, .05);
+}
+.card-notes {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-left: 2.5px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  line-height: 1.58;
+}
+.meta-line {
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+.meta-item svg {
+  opacity: .72;
+}
+
+/* 4. 列表底部温柔收尾 */
+.list-end {
+  text-align: center;
+  padding: 20px 0 8px;
+  font-size: calc(11.5px * var(--fs));
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  opacity: .75;
+}

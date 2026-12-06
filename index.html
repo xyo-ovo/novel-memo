@@ -22,11 +22,11 @@
       <div class="sub">Memo</div>
     </div>
     <div class="header-right">
-      <div class="stats">
-        <div class="stat st-done"><div class="num" id="stat-finished">0</div><div class="lbl">读完</div></div>
-        <div class="stat st-reading"><div class="num" id="stat-reading">0</div><div class="lbl">在读</div></div>
-        <div class="stat st-dropped"><div class="num" id="stat-dropped">0</div><div class="lbl">弃读</div></div>
-        <div class="stat st-wishlist" id="stat-wishlist-box" style="display:none"><div class="num" id="stat-wishlist">0</div><div class="lbl">想读</div></div>
+      <div class="stats" id="header-stats">
+        <div class="stat st-done" data-stat-filter="finished" title="查看读完"><div class="num" id="stat-finished">0</div><div class="lbl">读完</div></div>
+        <div class="stat st-reading" data-stat-filter="reading" title="查看在读"><div class="num" id="stat-reading">0</div><div class="lbl">在读</div></div>
+        <div class="stat st-dropped" data-stat-filter="dropped" title="查看弃读"><div class="num" id="stat-dropped">0</div><div class="lbl">弃读</div></div>
+        <div class="stat st-wishlist" id="stat-wishlist-box" data-stat-filter="wishlist" title="查看想读" style="display:none"><div class="num" id="stat-wishlist">0</div><div class="lbl">想读</div></div>
       </div>
       <button id="menu-btn" title="设置与数据">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
@@ -59,9 +59,12 @@
 
   <div class="filter-row" id="filter-row"></div>
 
-  <div id="list"></div>
-
-  <div class="scroll-indicator" id="scroll-indicator"><i></i></div>
+  <div class="list-wrap">
+    <div id="list"></div>
+    <div class="list-fade-top" aria-hidden="true"></div>
+    <button type="button" class="year-pill" id="year-pill" title="回到顶部"></button>
+    <div class="scroll-indicator" id="scroll-indicator"><i></i></div>
+  </div>
 
   <div class="multi-bar" id="multi-bar"></div>
 
