@@ -372,48 +372,59 @@ export function flashScrollIndicator() {
   }, 1200);
 }
 
-// ---------- 迷你悬浮年份胶囊（手账 + 时间排序） ----------
+// ---------- 迷你悬浮胶囊（手账时间排序显示年份，其余排序/模式下显示当前排序并可一键回顶） ----------
+
+const SORT_PILL_LABELS = {
+  recent: '时间 ↑',
+  recent_asc: '时间 ↑',
+  title: '书名 ↑',
+  title_desc: '书名 ↑',
+  hours: '时长 ↑',
+  hours_asc: '时长 ↑',
+  words: '字数 ↑',
+  words_asc: '字数 ↑',
+};
 
 export function updateYearPill() {
   const $pill = document.getElementById('year-pill');
   const $list = document.getElementById('list');
   if (!$pill || !$list) return;
 
+  const scrollTop = $list.scrollTop;
   const isJournal = state.settings.timeStyle === 'journal';
   const isTimeSort = (state.sortMode === 'recent' || state.sortMode === 'recent_asc');
-  if (!isJournal || !isTimeSort) {
-    $pill.classList.remove('show');
-    return;
-  }
 
-  const years = $list.querySelectorAll('.tl-year');
-  if (years.length === 0) {
-    $pill.classList.remove('show');
-    return;
-  }
-
-  // 滚过第一个年份头后才亮出悬浮胶囊，避免和列表顶部的年份头重复出现
-  const scrollTop = $list.scrollTop;
-  if (scrollTop < 26) {
-    $pill.classList.remove('show');
-    return;
-  }
-
-  let activeYear = years[0].dataset.year || years[0].textContent.replace(/[^\d]/g, '');
-  for (let i = 0; i < years.length; i++) {
-    if (years[i].offsetTop <= scrollTop + 24) {
-      activeYear = years[i].dataset.year || years[i].textContent.replace(/[^\d]/g, '');
-    } else {
-      break;
+  if (isJournal && isTimeSort) {
+    const years = $list.querySelectorAll('.tl-year');
+    if (years.length === 0 || scrollTop < 26) {
+      $pill.classList.remove('show');
+      return;
     }
+    let activeYear = years[0].dataset.year || years[0].textContent.replace(/[^\d]/g, '');
+    for (let i = 0; i < years.length; i++) {
+      if (years[i].offsetTop <= scrollTop + 24) {
+        activeYear = years[i].dataset.year || years[i].textContent.replace(/[^\d]/g, '');
+      } else {
+        break;
+      }
+    }
+    if (activeYear) {
+      if ($pill.textContent !== activeYear) $pill.textContent = activeYear;
+      $pill.classList.add('show');
+    } else {
+      $pill.classList.remove('show');
+    }
+    return;
   }
 
-  if (activeYear) {
-    if ($pill.textContent !== activeYear) $pill.textContent = activeYear;
-    $pill.classList.add('show');
-  } else {
+  // 其他排序或非手账模式：向下滚动一定距离后显示轻巧的「当前排序 ↑」回顶胶囊
+  if (scrollTop < 120) {
     $pill.classList.remove('show');
+    return;
   }
+  const label = SORT_PILL_LABELS[state.sortMode] || '↑ 顶部';
+  if ($pill.textContent !== label) $pill.textContent = label;
+  $pill.classList.add('show');
 }
 
 // ---------- 封面分配与主列表渲染 ----------
@@ -608,10 +619,10 @@ export function render() {
               <div class="card-info">
                 <div class="card-title">${esc(r.title)}</div>
                 ${authorLine}
-                ${tagsRow}
               </div>
               <button type="button" class="badge ${meta.cls}" data-quick-status="${r.id}" title="点击快捷切换状态">${meta.text}</button>
             </div>
+            ${tagsRow}
             ${starRow}
             ${notes}
             ${metaLine}

@@ -1349,9 +1349,22 @@ header {
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-/* 3. 书摘 / 手账卡片质感：封面轻立体阴影、引用块书评、舒展元信息 */
+/* 3. 书摘 / 手账卡片质感：封面轻立体阴影、单行清爽标签、引用块书评、舒展元信息 */
 .card-cover {
   box-shadow: 0 3px 10px rgba(25, 35, 45, .08), 0 1px 2px rgba(25, 35, 45, .05);
+}
+.card-genres {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  gap: 5px;
+  margin-top: 7px;
+  padding-bottom: 1px;
+}
+.card-genres::-webkit-scrollbar { display: none; }
+.card-genre {
+  padding: 2.5px 8.5px;
 }
 .card-notes {
   padding: 8px 10px;
