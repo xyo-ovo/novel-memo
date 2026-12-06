@@ -1,15 +1,21 @@
 // 小说备忘录 Service Worker
-// 作用：离线可用 + 静态资源缓存（字体这类大文件第二次访问就不用重下了）
+// 作用：离线可用 + 静态资源 Stale-While-Revalidate（秒开并后台静默更新）
 
-const CACHE_NAME = 'novel-memo-v1';
+const CACHE_NAME = 'novel-memo-v2';
 
-// 安装时就缓存的核心文件（不含 14MB 的字体）
 const CORE_ASSETS = [
   './',
   './index.html',
+  './style.css',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './js/state.js',
+  './js/ui.js',
+  './js/storage.js',
+  './js/backup.js',
+  './js/render.js',
+  './js/app.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,13 +46,15 @@ self.addEventListener('fetch', (event) => {
   // 只处理本站资源
   if (url.origin !== self.location.origin) return;
 
-  // 页面导航：网络优先（保证拿到最新页面），离线时回退缓存
+  // 页面导航：网络优先（保证拿到最新 HTML），离线回退缓存
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
@@ -54,17 +62,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 其它静态资源（含 font.ttf）：缓存优先，没有就下载并存起来
+  // 静态资源（CSS / JS / 图标等）：Stale-While-Revalidate
+  // 命中缓存立即返回，同时后台拉取最新版静默更新缓存
   event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => hit);
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              cache.put(req, res.clone()).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    )
   );
 });
