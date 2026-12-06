@@ -456,8 +456,9 @@ export function render() {
   const isJournal = state.settings.timeStyle === 'journal';
   const isTimeSort = (state.sortMode === 'recent' || state.sortMode === 'recent_asc');
   let journalLastYear = '';
+  let journalLastDayKey = '';
 
-  $list.innerHTML = shown.map(r => {
+  $list.innerHTML = shown.map((r, rowIndex) => {
     const meta = STATUS_META[r.status] || STATUS_META.reading;
     const starRow = (r.rating > 0)
       ? `<div class="stars">${[1, 2, 3, 4, 5].map(i =>
@@ -514,17 +515,39 @@ export function render() {
         const jy = dateMatch[1];
         const jm = parseInt(dateMatch[2], 10);
         const jd = parseInt(dateMatch[3], 10);
+        const dayKey = `${jy}-${dateMatch[2]}-${dateMatch[3]}`;
+        let newYearStarted = false;
         if (isTimeSort && jy !== journalLastYear) {
           journalLastYear = jy;
+          journalLastDayKey = '';
+          newYearStarted = true;
           journalHead = `<div class="tl-year">${jy} 年</div>`;
         }
-        const yearMini = !isTimeSort ? `<span class="tl-year-mini">${jy}</span>` : '';
-        const timeMini = (state.settings.showTime !== '0' && r.startDate && r.startTime)
-          ? `<span class="tl-time-mini">${esc(r.startTime)}</span>` : '';
-        sideHtml = `<div class="tl-side">${yearMini}<span class="tl-month">${jm}月</span><span class="tl-day">${jd}</span>${timeMini}</div>`;
+        if (newYearStarted || rowIndex === 0) {
+          rowExtraCls += ' first-in-group';
+        }
+        if (isTimeSort && dayKey === journalLastDayKey) {
+          // 同一天的后续书籍合并在同一日期节点下，仅用小圆点连接
+          rowExtraCls += ' same-day';
+          if (state.settings.showTime !== '0' && r.startDate && r.startTime) {
+            sideHtml = `<div class="tl-side"><span class="tl-time-mini">${esc(r.startTime)}</span></div>`;
+          }
+        } else {
+          journalLastDayKey = dayKey;
+          const yearMini = !isTimeSort ? `<span class="tl-year-mini">${jy}</span>` : '';
+          const timeMini = (state.settings.showTime !== '0' && r.startDate && r.startTime)
+            ? `<span class="tl-time-mini">${esc(r.startTime)}</span>` : '';
+          sideHtml = `<div class="tl-side">${yearMini}<span class="tl-month">${jm}月</span><span class="tl-day">${jd}</span>${timeMini}</div>`;
+        }
       } else {
-        rowExtraCls = ' no-date';
-        sideHtml = `<div class="tl-side"><span class="tl-nodate">未记日期</span></div>`;
+        if (rowIndex === 0) rowExtraCls += ' first-in-group';
+        rowExtraCls += ' no-date';
+        if (journalLastDayKey !== '__nodate__') {
+          journalLastDayKey = '__nodate__';
+          sideHtml = `<div class="tl-side"><span class="tl-nodate">未记日期</span></div>`;
+        } else {
+          rowExtraCls += ' same-day';
+        }
       }
     }
 

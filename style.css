@@ -298,26 +298,51 @@ header {
   height: 1px;
   background: var(--line);
 }
-/* 手账样式：左侧时间轴竖线 + 节点圆点，日期在上，卡片优雅缩进在右侧 */
+/* 手账样式：章节年份头 + 柔和左侧时间轴（同一天自动合在同一个日期节点下） */
 :root[data-time-style="journal"] #list {
-  padding-top: 2px;
+  padding-top: 6px;
+}
+:root[data-time-style="journal"] .tl-year {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+  padding: 0 2px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: calc(13px * var(--fs));
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--accent);
+  opacity: .88;
+}
+:root[data-time-style="journal"] .tl-year:first-child {
+  margin-top: 2px;
+}
+:root[data-time-style="journal"] .tl-year::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--line), transparent);
 }
 :root[data-time-style="journal"] .tl-row {
   position: relative;
   padding-left: 20px;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
 }
 :root[data-time-style="journal"] .tl-row::before {
   content: '';
   position: absolute;
   left: 5px;
-  top: 14px;
+  top: 0;
   bottom: 0;
   width: 1.5px;
   background: var(--line);
 }
+:root[data-time-style="journal"] .tl-row.first-in-group::before {
+  top: 13px;
+}
 :root[data-time-style="journal"] .tl-row:last-child::before {
-  bottom: 24px;
+  bottom: 22px;
 }
 :root[data-time-style="journal"] .tl-row::after {
   content: '';
@@ -330,6 +355,14 @@ header {
   background: var(--accent);
   box-shadow: 0 0 0 3px var(--bg);
 }
+:root[data-time-style="journal"] .tl-row.same-day::after {
+  left: 3.5px;
+  top: 22px;
+  width: 4px;
+  height: 4px;
+  opacity: .45;
+  box-shadow: 0 0 0 2px var(--bg);
+}
 :root[data-time-style="journal"] .tl-row.no-date::after {
   background: var(--text-dim);
   opacity: .55;
@@ -338,58 +371,42 @@ header {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: 0 0 8px 0;
+  margin: 0 0 7px 0;
   line-height: 1;
 }
 :root[data-time-style="journal"] .tl-year-mini {
-  font-size: 10px;
+  font-size: calc(10.5px * var(--fs));
   font-weight: 600;
   letter-spacing: 1px;
   color: var(--text-dim);
   opacity: .85;
 }
 :root[data-time-style="journal"] .tl-month {
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
   color: var(--text-dim);
 }
 :root[data-time-style="journal"] .tl-day {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 22px;
+  font-size: calc(21px * var(--fs));
   font-weight: 700;
   letter-spacing: -.5px;
   color: var(--accent);
   line-height: 1;
 }
 :root[data-time-style="journal"] .tl-time-mini {
-  font-size: 11px;
+  font-size: calc(11px * var(--fs));
   color: var(--text-dim);
   margin-left: 2px;
 }
 :root[data-time-style="journal"] .tl-nodate {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--fs));
   color: var(--text-dim);
   line-height: 1.4;
 }
 :root[data-time-style="journal"] .tl-row .card {
   margin-bottom: 0;
-}
-:root[data-time-style="journal"] .tl-year {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  margin: 0 0 12px;
-  padding: 12px 2px 8px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 5px;
-  color: var(--text-dim);
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
 }
 
 .card {
@@ -1085,7 +1102,7 @@ header {
 .badge[data-quick-status] {
   cursor: pointer;
   border: none;
-  font: inherit;
+  font-family: inherit;
   transition: transform .12s, filter .12s;
 }
 .badge[data-quick-status]:active {
