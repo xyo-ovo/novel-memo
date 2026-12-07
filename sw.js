@@ -1,12 +1,12 @@
 // 小说备忘录 Service Worker
 // 作用：离线可用 + 静态资源 Stale-While-Revalidate（秒开并后台静默更新）
 
-const CACHE_NAME = 'novel-memo-v5';
+const CACHE_NAME = 'novel-memo-v6';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=5',
+  './style.css?v=6',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   './js/storage.js',
   './js/backup.js',
   './js/render.js',
-  './js/app.js?v=5'
+  './js/app.js?v=6'
 ];
 
 self.addEventListener('install', (event) => {
